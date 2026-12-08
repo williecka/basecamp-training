@@ -1,0 +1,8 @@
+node_modules/
+.cache/
+.env
+.env.*
+*.log
+basecamp-backup*.json
+basecamp-original-data.json
+basecamp-*.csv

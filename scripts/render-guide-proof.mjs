@@ -1,0 +1,5 @@
+import fs from 'node:fs';import path from 'node:path';
+import sharp from 'sharp';
+import {GUIDES} from '../dist/guides.js';
+const all=Object.entries(GUIDES);const proofDir=path.resolve('.cache/guide-proof');fs.mkdirSync(proofDir,{recursive:true});
+for(let page=0;page<Math.ceil(all.length/4);page++){const rows=all.slice(page*4,page*4+4);const imgs=[];for(let r=0;r<rows.length;r++){const [id,steps]=rows[r];const text=Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="24"><rect width="1440" height="24" fill="#fff"/><text x="12" y="17" font-family="sans-serif" font-size="14">${id}</text></svg>`);imgs.push({input:await sharp(text).png().toBuffer(),left:0,top:r*344});for(let c=0;c<steps.length;c++)imgs.push({input:await sharp(path.resolve('dist',steps[c].src)).png().toBuffer(),left:c*360,top:r*344+24});}const dest=path.join(proofDir,'guides-v12-'+(page+1)+'.png');await sharp({create:{width:1440,height:rows.length*344,channels:4,background:'#ffffff'}}).composite(imgs).png().toFile(dest);console.log(dest);}

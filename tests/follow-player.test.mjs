@@ -1,0 +1,20 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {CoachVoice,openFollowPlayer} from '../dist/follow-player.js';import {createSession} from '../dist/engine.js';
+test('voice prefers zh-TW, sequences short cues and discards speech after cancellation',()=>{
+ const spoken=[],status=[];let cancelled=0;const voices=[{lang:'en-US',voiceURI:'en'},{lang:'zh-CN',voiceURI:'cn'},{lang:'zh-TW',voiceURI:'tw'}];
+ const env={speechSynthesis:{getVoices:()=>voices,cancel(){cancelled++;},speak:u=>spoken.push(u)},SpeechSynthesisUtterance:class{constructor(text){this.text=text;}}};
+ const v=new CoachVoice(env,m=>status.push(m));v.say('先暖身。慢慢開始。');assert.equal(spoken[0].voice.voiceURI,'tw');assert.equal(spoken[0].lang,'zh-TW');spoken[0].onstart();assert.ok(status.length);spoken[0].onend();assert.equal(spoken.length,2);v.stop();spoken[1].onend();assert.equal(spoken.length,2);v.enabled=false;v.say('不要播放');assert.equal(spoken.length,2);assert.ok(cancelled>=3);
+ v.enabled=true;v.voiceURI='cn';v.say('測試。');assert.equal(spoken.at(-1).voice.voiceURI,'cn');spoken.at(-1).onerror({error:'not-allowed'});assert.match(status.at(-1),/沒有播出/);
+});
+test('missing speech support provides readable fallback without throwing',()=>{let status='';new CoachVoice({},s=>status=s).say('測試');assert.match(status,/沒有朗讀功能/);});
+function element(){const children=new Map();return {innerHTML:'',textContent:'',value:'',checked:false,disabled:false,open:false,events:{},querySelector(q){if(!children.has(q))children.set(q,element());return children.get(q);},addEventListener(k,f){this.events[k]=f;},removeEventListener(k){delete this.events[k];},showModal(){this.open=true;},close(){this.open=false;},focus(){}};}
+test('player lifecycle supports pause, skip, background continuation, cooldown and close without completing records',()=>{
+ const host=element(),docEvents={};globalThis.document={hidden:false,activeElement:element(),querySelector:()=>host,addEventListener(k,f){docEvents[k]=f;},removeEventListener(k){delete docEvents[k];}};
+ const nativeSet=globalThis.setInterval,nativeClear=globalThis.clearInterval;let intervals=0;globalThis.setInterval=()=>++intervals;globalThis.clearInterval=()=>{};
+ const s=createSession('guy_upper','2026-11-24','start','test');const snapshot=JSON.stringify(s);let started=0,records=0;
+ try{const p=openFollowPlayer(s,{newSession:true,onStart(){started++;},onRecords(){records++;}});assert.equal(host.open,true);assert.equal(started,0);assert.match(host.innerHTML,/開始跟練/);p.action('start');assert.equal(started,1);assert.equal(intervals,1);assert.equal(p.clock.running,true);p.action('toggle');assert.equal(p.clock.running,false);p.action('next');assert.equal(p.clock.index,1);assert.equal(p.clock.running,false);p.action('toggle');assert.equal(p.clock.running,true);document.hidden=true;docEvents.visibilitychange();assert.equal(p.clock.running,true);document.hidden=false;p.action('cooldown');assert.equal(p.clock.segment.kind,'cooldown');p.action('repeat');assert.equal(p.clock.running,false);p.action('records');assert.equal(records,1);assert.equal(host.open,false);assert.equal(p.active,false);assert.equal(JSON.stringify(s),snapshot);assert.equal(Object.keys(docEvents).length,0);}finally{globalThis.setInterval=nativeSet;globalThis.clearInterval=nativeClear;}
+});
+test('bike direct cooldown starts with pedaling and blocked draft save cannot begin playback',()=>{
+ const host=element();globalThis.document={hidden:false,querySelector:()=>host,addEventListener(){},removeEventListener(){}};const nativeSet=globalThis.setInterval,nativeClear=globalThis.clearInterval;globalThis.setInterval=()=>1;globalThis.clearInterval=()=>{};
+ try{let p=openFollowPlayer(createSession('steady','2026-11-24','start','b'),{onStart:()=>false});p.action('start');assert.equal(p.clock,null);p.close();p=openFollowPlayer(createSession('steady','2026-11-24','start','b'));p.action('start');p.action('cooldown');assert.equal(p.clock.segment.phaseIndex,2);assert.equal(p.clock.segment.kind,'bike');p.action('close');assert.equal(host.open,false);}finally{globalThis.setInterval=nativeSet;globalThis.clearInterval=nativeClear;}
+});
