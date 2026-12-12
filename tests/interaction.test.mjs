@@ -56,3 +56,25 @@ test('follow-along entry creates an unchecked draft only after Start and include
 });
 
 test('finished player saves all rows atomically only on click, and storage failure can be retried',async()=>{change({id:'date-input',value:'2026-12-02',dataset:{}});click({action:'play-template',template:'easy'});const host=elements.get('#follow-player');host.removeEventListener=name=>delete host.events[name];const oldSet=globalThis.setInterval,oldClear=globalThis.clearInterval;globalThis.setInterval=()=>1;globalThis.clearInterval=()=>{};const act=async action=>{await host.events.click({target:{closest:()=>({dataset:{player:action}})}});await Promise.resolve();};try{await act('start');const s=saved().sessions.find(s=>s.date==='2026-12-02'&&s.templateId==='easy');assert.ok(s);for(let i=0;i<100&&!host.innerHTML.includes('data-player="complete"');i++)await act('next');assert.match(host.innerHTML,/data-player="complete"/);assert.ok(saved().sessions.find(x=>x.id===s.id).items.every(i=>i.sets.every(r=>!r.done)));const before=storage.get('basecamp-training-v1'),original=localStorage.setItem;localStorage.setItem=()=>{throw Error('quota');};await act('complete');assert.equal(storage.get('basecamp-training-v1'),before);localStorage.setItem=original;await act('complete');const final=saved().sessions.find(x=>x.id===s.id);assert.equal(final.finished,true);assert.ok(final.items.every(i=>i.sets.every(r=>r.done)));assert.deepEqual(final.items.map(i=>i.sets[0].value),['5','10','5']);assert.equal(saved().sessions.filter(x=>x.id!==s.id).length,JSON.parse(before).sessions.length-1);await act('close');}finally{globalThis.setInterval=oldSet;globalThis.clearInterval=oldClear;}});
+test('roll guide, date filtering, history and saved daily seconds',()=>{
+ const page=()=>elements.get('#app').innerHTML;
+ change({id:'date-input',value:'2030-04-30',dataset:{}});
+ click({action:'nav',view:'menus'});click({action:'filter',filter:'roll'});
+ assert.match(page(),/全身滾輪放鬆/);
+ click({action:'template-guide',template:'full_roll'});
+ click({action:'exercise-guide',ex:'roll_calf',template:'full_roll'});
+ assert.match(elements.get('#dialog').innerHTML,/roll_calf-1.svg/);
+ click({action:'back-menu'});
+ assert.match(elements.get('#dialog').innerHTML,/坐姿呼吸/);
+ click({action:'add-template',template:'full_roll'});
+ assert.equal((page().match(/class="set-row roll-row/g)||[]).length,11);
+ const s=saved().sessions.at(-1);
+ change({dataset:{record:'done',id:s.id,item:'0',set:'0'},checked:true,closest:()=>({querySelector:()=>({validity:{valid:true}})})});
+ click({action:'finish',id:s.id});
+ click({action:'nav',view:'history'});
+ assert.match(page(),/總累積/);assert.match(page(),/40 秒 · 1 段/);
+ change({id:'date-input',value:'2030-05-01',dataset:{}});
+ click({action:'period',period:'month'});assert.doesNotMatch(page(),/全身滾輪放鬆/);
+ click({action:'period',period:'week'});assert.match(page(),/全身滾輪放鬆/);
+ click({action:'period',period:'all'});assert.match(page(),/全身滾輪放鬆/);
+});

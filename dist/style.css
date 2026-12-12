@@ -18,3 +18,34 @@
 
 /* Guy program optional movements */
 .guy-extras{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;margin:22px 0}.guy-extras>h3,.guy-extras>p{grid-column:1/-1;margin:0}.guy-extras fieldset{min-width:0;border:1px solid #ccd8c0;border-radius:12px;padding:12px 16px}.guy-extras legend{font-size:1rem;font-weight:700;padding:0 6px}.guy-extras .checkline{font-size:1rem;min-height:44px;margin:4px 0;align-items:center}.guy-extras input{flex-shrink:0}.source-info p{line-height:1.75}.source-info .btn{margin-bottom:10px}@media(max-width:600px){.guy-extras{grid-template-columns:1fr}}
+.filter-tabs{flex-wrap:wrap;gap:4px clamp(12px,3vw,22px)}
+.menu-card.roll .menu-emblem{color:#327869}
+.roll-row.set-row{grid-template-columns:44px minmax(94px,1fr) 42px}
+.roll-row .quantity-control{display:flex;max-width:160px;align-items:center}
+.roll-row input[type=number]{min-width:0}
+.recap{margin-bottom:26px;padding:24px}
+.recap-head,.period-picker,.recap-row small{display:flex;align-items:center}
+.recap-head{justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:#54685c}
+.period-picker{background:var(--paper);border-radius:14px;padding:4px}
+.period-picker button{border:0;background:none;color:var(--green);padding:9px 21px;border-radius:11px;font-weight:600}
+.period-picker button[aria-pressed=true]{background:var(--green);color:white}
+.recap-body{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:22px 0 14px}
+.recap-body>div{padding:16px 20px;border-radius:16px;background:#f4f6f1;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.recap-body .active-days{background:var(--green);color:#fff}
+.recap-body strong{font-size:22px;line-height:1.4;overflow-wrap:anywhere}
+.active-days strong{font-size:36px;color:var(--lime)}
+.active-days em{font-size:15px;font-style:normal}
+.recap-row small,.active-days small{font-size:13px;font-weight:500;gap:6px}
+.recap-row svg{width:18px;height:18px}
+.recap-row span{font-size:13px;color:#566758}
+.recap .micro{margin:0;line-height:1.75}
+@media(max-width:760px){
+ .recap{padding:16px}
+ .recap-body{grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0;gap:8px}
+ .recap-body>div{padding:12px}
+ .recap-body strong{font-size:19px}
+ .active-days strong{font-size:30px}
+ .period-picker{width:100%}
+ .period-picker button{flex:1;padding:9px 2px}
+ .recap-head{gap:8px}
+}

@@ -1,5 +1,6 @@
 import {EXERCISES,TEMPLATES} from './data.js';
 import {GUIDES} from './guides.js';
+import {rollFrames,addRollingStages} from './rolling.js';
 export const ALTERNATING=new Set(['march','bird_dog','floor_press','guy_alt_curl','guy_twist']);
 export const STRETCHES=[
  {id:'coach_shoulder',name:'肩膀後側放鬆',cue:'一隻手橫放胸前，另一手輕扶上臂，慢慢往身體靠。肩膀放低，不要壓手肘；微微拉緊就好。'},
@@ -15,6 +16,10 @@ export function buildCourse(session,options={}){
  const segments=[];const add=(kind,title,seconds,cue,extra={})=>segments.push({kind,title,seconds,cue,...extra});
  const todo=session.items.map((item,itemIndex)=>({...item,itemIndex,sets:item.sets.map((r,setIndex)=>({...r,setIndex})).filter(r=>!skip||!r.done)})).filter(i=>i.sets.length);
  if(!todo.length)throw Error('這堂課已全部勾選。若想重播，取消「略過已勾選的組」。');
+ if(t.type==='roll'){
+  addRollingStages(todo,add,positive);
+  return {title:t.name,sessionId:session.id,type:t.type,segments,totalSeconds:segments.reduce((n,s)=>n+s.seconds,0),totalSets:todo.length};
+ }
  let totalSets=0;
  if(t.type==='strength'){
   add('warmup','暖身：輕鬆走、慢慢踏步',180,'先把器材放好。輕鬆走動或原地踏步，手自然擺動，讓呼吸慢慢加快。',{exId:'coach_walk'});
@@ -53,6 +58,8 @@ export function buildCourse(session,options={}){
  return {title:t.name,sessionId:session.id,type:t.type,segments,totalSeconds:segments.reduce((n,s)=>n+s.seconds,0),totalSets,pace,rest};
 }
 export function frameAt(segment,elapsed){
+ const roll=rollFrames[segment.exId];
+ if(roll)return roll[segment.kind==='roll'&&Math.floor(elapsed/4)%2?1:0];
  const frames=GUIDES[segment.exId]||[];if(!frames.length)return null;
  if(segment.kind==='stretch'||segment.timed)return frames[segment.exId==='carry'&&segment.side==='right'?1:Math.min(1,frames.length-1)];
  if(['rest','prepare','switch'].includes(segment.kind))return frames[0];

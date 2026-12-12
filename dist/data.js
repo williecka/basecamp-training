@@ -281,6 +281,8 @@ export const TEMPLATES = {
 extendPrograms(EXERCISES,TEMPLATES);
 extendGuyProgram(EXERCISES,TEMPLATES);
 extendCycling(TEMPLATES);
+import {rollTemplate} from './rolling.js';
+TEMPLATES.full_roll = rollTemplate;
 export const SOURCES = [
   [
     "ACSM 2026 肌力訓練指引",
